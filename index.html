@@ -28,11 +28,9 @@
         </select>
       </div>
 
-      <button type="button" id="paintToggle" aria-pressed="false">Paint</button>
-
       <button type="button" id="brushBtn">
         <span class="brush-swatch" id="brushSwatch" aria-hidden="true"></span>
-        <span class="sr-only">Brush color: </span><span id="brushName" class="brush-name">Red</span>
+        <span class="sr-only">Peg color: </span><span id="brushName" class="brush-name">Red</span>
       </button>
 
       <button type="button" id="undoBtn" disabled>Undo</button>
@@ -45,6 +43,8 @@
           <button type="button" id="clearBtn">Clear board</button>
           <button type="button" id="saveBtn">Save…</button>
           <button type="button" id="openBtn">Open…</button>
+          <button type="button" id="askBtn" aria-pressed="false">Ask color each tap</button>
+          <button type="button" id="outlineBtn" aria-pressed="true">Hole outlines</button>
           <button type="button" id="fullBtn" aria-pressed="false">Full screen</button>
           <button type="button" id="helpBtn">Help</button>
         </div>
@@ -53,8 +53,8 @@
 
     <main id="stage" tabindex="-1">
       <p id="boardHelp" class="sr-only">
-        Use arrow keys to move between holes. Press Enter or Space to choose a color
-        for the selected hole, or to paint with the brush color when Paint mode is on.
+        Use arrow keys to move between holes. Press Enter or Space to place a peg in the
+        current color, or to remove the peg that is there.
         Press Delete to remove a peg. Press Control or Command plus Z to undo.
       </p>
     </main>
@@ -97,21 +97,22 @@
     <div class="dialog-body">
       <h2 id="helpTitle">How to use</h2>
       <ul class="help-list">
-        <li><strong>Tap a hole</strong> to choose its color from the 16-color palette.</li>
-        <li><strong>Paint mode</strong>: tap or drag across holes to paint with the brush color.
-          Tap the brush button to change the color or pick the eraser.</li>
+        <li><strong>Tap an empty hole</strong> to place a peg in the current color.
+          <strong>Tap a peg</strong> to remove it.</li>
+        <li><strong>Drag</strong> to place a row of pegs, or start the drag on a peg to remove several.</li>
+        <li>The <strong>color button</strong> (next to Grid) sets which of the 16 colors you place.</li>
         <li><strong>Grid</strong> switches between 16 × 16 and 32 × 32. This starts a new board;
           Undo brings the old one back.</li>
-        <li><strong>Save</strong> downloads your drawing as a JSON file. <strong>Open</strong>
-          loads one back in.</li>
+        <li><strong>Menu</strong> has Clear board, Save, Open, Ask color each tap (choose a color
+          for every hole you tap), Hole outlines, Full screen, and Help.</li>
       </ul>
       <h3>Keyboard</h3>
       <ul class="help-list">
         <li>Tab to the board, then use the <kbd>Arrow</kbd> keys to move.</li>
-        <li><kbd>Enter</kbd> or <kbd>Space</kbd>: choose a color (or paint in Paint mode).</li>
+        <li><kbd>Enter</kbd> or <kbd>Space</kbd>: place or remove a peg (or choose a color, if Ask color each tap is on).</li>
         <li><kbd>Delete</kbd>: remove the peg.</li>
         <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd>: undo.</li>
-        <li>In the palette, the arrow keys move between colors and <kbd>Esc</kbd> closes it.</li>
+        <li>In the palette and the Menu, the arrow keys move between choices and <kbd>Esc</kbd> closes them.</li>
       </ul>
       <p class="dialog-sub">On iPhone, use Share → Add to Home Screen for full screen.</p>
       <div class="dialog-actions">

@@ -2,8 +2,9 @@
   Peg Light Board — a glowing peg drawing board built with p5.js 2.x
 
   - 16×16 or 32×32 grid of holes on a black board
-  - Tap/click a hole (or press Enter on it) to open a 16-color palette
-  - Paint mode: tap or drag to paint with the current brush color
+  - Tap an empty hole to place a peg in the current color; tap a peg to remove it
+  - Drag to place (or remove) many pegs; the color button picks from 16 colors
+  - Menu option "Ask color each tap" opens the palette for each hole instead
   - Undo, clear, save to JSON, open from JSON
   - Keyboard: arrow keys move, Enter/Space choose color, Delete removes a peg,
     Ctrl/Cmd+Z undo
@@ -45,9 +46,12 @@ let cells = []; // flat array: null (empty hole) or "#RRGGBB"
 let sel = { r: 0, c: 0 }; // selected / keyboard-focused cell
 let keyboardActive = false; // show the selection ring only for keyboard use
 let brushColor = PALETTE[4].hex; // red
-let paintMode = false;
+let askColor = false; // Menu option: tap opens the palette for that hole
+let pendingAsk = null; // hole tapped while Ask color each tap is on
+let strokeAction = null; // during a tap/drag: a color to place, or null to remove
+let showOutlines = true; // light hole outlines (3:1+ contrast on the board)
 let undoStack = [];
-let boardLayout = { cell: 0, ox: 0, oy: 0 };
+let boardLayout = { cw: 0, ch: 0, cell: 0, ox: 0, oy: 0 }; // cw/ch: column/row spacing
 let paletteTarget = null; // { r, c } for a cell, or "brush"
 let returnFocusTo = null;
 let painting = false;
@@ -56,6 +60,7 @@ let lastPainted = null;
 let cnv;
 let ui = {};
 let toastTimer = null;
+let lastDialogOpen = 0;
 
 // ---------- p5 lifecycle ----------
 
@@ -84,7 +89,7 @@ function setup() {
 
 function draw() {
   background(0);
-  const { cell, ox, oy } = boardLayout;
+  const { cw, ch, cell, ox, oy } = boardLayout;
   if (cell <= 0) return;
   const n = gridSize;
 
@@ -92,18 +97,19 @@ function draw() {
   const pad = cell * 0.3;
   noStroke();
   fill(10);
-  rect(ox - pad, oy - pad, cell * n + pad * 2, cell * n + pad * 2, cell * 0.5);
+  rect(ox - pad, oy - pad, cw * n + pad * 2, ch * n + pad * 2, cell * 0.5);
 
   const d = cell * 0.78;
   const ctx = drawingContext;
 
   // empty holes
-  stroke(52);
-  strokeWeight(Math.max(1, cell * 0.05));
+  // outline gray 120 on the #0A0A0A board is ~4.5:1 (WCAG 1.4.11 needs 3:1)
+  stroke(showOutlines ? 120 : 52);
+  strokeWeight(Math.max(showOutlines ? 1.5 : 1, cell * (showOutlines ? 0.06 : 0.05)));
   fill(20);
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
-      if (!cells[r * n + c]) circle(ox + (c + 0.5) * cell, oy + (r + 0.5) * cell, d);
+      if (!cells[r * n + c]) circle(ox + (c + 0.5) * cw, oy + (r + 0.5) * ch, d);
     }
   }
 
@@ -116,7 +122,7 @@ function draw() {
       if (!col) continue;
       ctx.shadowColor = col;
       fill(col);
-      circle(ox + (c + 0.5) * cell, oy + (r + 0.5) * cell, d);
+      circle(ox + (c + 0.5) * cw, oy + (r + 0.5) * ch, d);
     }
   }
   ctx.shadowBlur = 0;
@@ -127,7 +133,7 @@ function draw() {
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       if (!cells[r * n + c]) continue;
-      circle(ox + (c + 0.5) * cell - d * 0.18, oy + (r + 0.5) * cell - d * 0.18, d * 0.26);
+      circle(ox + (c + 0.5) * cw - d * 0.18, oy + (r + 0.5) * ch - d * 0.18, d * 0.26);
     }
   }
 
@@ -141,17 +147,17 @@ function draw() {
 }
 
 function drawSelection(r, c) {
-  const { cell, ox, oy } = boardLayout;
-  const x = ox + c * cell;
-  const y = oy + r * cell;
+  const { cw, ch, cell, ox, oy } = boardLayout;
+  const x = ox + c * cw;
+  const y = oy + r * ch;
   noFill();
   // two-tone ring: visible on dark holes and on bright pegs
   stroke(0);
   strokeWeight(Math.max(4, cell * 0.16));
-  rect(x + 1, y + 1, cell - 2, cell - 2, cell * 0.18);
+  rect(x + 1, y + 1, cw - 2, ch - 2, cell * 0.18);
   stroke(255, 212, 0);
   strokeWeight(Math.max(2, cell * 0.08));
-  rect(x + 1, y + 1, cell - 2, cell - 2, cell * 0.18);
+  rect(x + 1, y + 1, cw - 2, ch - 2, cell * 0.18);
 }
 
 // ---------- Layout ----------
@@ -166,23 +172,21 @@ function fitCanvas() {
 }
 
 function computeLayout(w = width, h = height) {
-  const pad = Math.max(10, Math.min(w, h) * 0.03);
-  const avail = Math.max(1, Math.min(w, h) - pad * 2);
-  const cell = avail / gridSize;
-  boardLayout = {
-    cell,
-    ox: (w - cell * gridSize) / 2,
-    oy: (h - cell * gridSize) / 2,
-  };
+  // Stretch the grid to fill the whole board area (full width and height).
+  // Columns and rows may be spaced differently; pegs stay round.
+  const pad = Math.max(10, Math.min(w, h) * 0.025);
+  const cw = Math.max(1, w - pad * 2) / gridSize;
+  const ch = Math.max(1, h - pad * 2) / gridSize;
+  boardLayout = { cw, ch, cell: Math.min(cw, ch), ox: pad, oy: pad };
 }
 
 function cellAt(e) {
   const rect = cnv.elt.getBoundingClientRect();
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
-  const { cell, ox, oy } = boardLayout;
-  const c = Math.floor((x - ox) / cell);
-  const r = Math.floor((y - oy) / cell);
+  const { cw, ch, ox, oy } = boardLayout;
+  const c = Math.floor((x - ox) / cw);
+  const r = Math.floor((y - oy) / ch);
   if (r < 0 || c < 0 || r >= gridSize || c >= gridSize) return null;
   return { r, c };
 }
@@ -262,7 +266,7 @@ function paintAt(hit) {
   let err = dx + dy;
   let changed = false;
   while (true) {
-    if (setCell(y0, x0, brushColor)) changed = true;
+    if (setCell(y0, x0, strokeAction)) changed = true;
     if (x0 === x1 && y0 === y1) break;
     const e2 = 2 * err;
     if (e2 >= dy) { err += dy; x0 += sx; }
@@ -282,7 +286,11 @@ function finishStroke() {
     undoStack.pop(); // nothing changed, drop the snapshot
     updateUndoButton();
   } else {
-    announce(`Painted with ${colorName(brushColor)}.`);
+    announce(
+      strokeAction
+        ? `Placed ${colorName(strokeAction)}.`
+        : "Removed."
+    );
   }
   strokeChanged = false;
 }
@@ -319,15 +327,20 @@ function wireCanvasInput() {
       return;
     }
     sel = hit;
-    if (paintMode) {
+    if (askColor) {
+      // open on "click", not here: on touch screens the tap's click would
+      // otherwise land on the dialog's backdrop and close it right away
+      pendingAsk = hit;
+    } else {
+      // tap an empty hole: place the locked color; tap a peg: remove it.
+      // Dragging keeps doing whatever the first hole did.
+      strokeAction = cells[idx(hit.r, hit.c)] ? null : brushColor;
       pushUndo();
       painting = true;
       strokeChanged = false;
       lastPainted = null;
       try { el.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       paintAt(hit);
-    } else {
-      openPalette(hit);
     }
   });
 
@@ -347,6 +360,14 @@ function wireCanvasInput() {
   el.addEventListener("pointerup", end);
   el.addEventListener("pointercancel", end);
   el.addEventListener("lostpointercapture", end);
+
+  el.addEventListener("click", () => {
+    if (askColor && pendingAsk) {
+      const hit = pendingAsk;
+      pendingAsk = null;
+      openPalette(hit);
+    }
+  });
 
   el.addEventListener("contextmenu", (e) => e.preventDefault());
   el.addEventListener("focus", () => redraw());
@@ -374,17 +395,14 @@ function wireCanvasInput() {
       case " ":
         e.preventDefault();
         keyboardActive = true;
-        if (paintMode) {
-          const before = cells[idx(sel.r, sel.c)];
-          if (before !== brushColor) {
-            pushUndo();
-            setCell(sel.r, sel.c, brushColor);
-            updateCanvasLabel();
-            redraw();
-          }
-          announceCell();
-        } else {
+        if (askColor) {
           openPalette({ ...sel });
+        } else {
+          pushUndo();
+          setCell(sel.r, sel.c, cells[idx(sel.r, sel.c)] ? null : brushColor);
+          updateCanvasLabel();
+          redraw();
+          announceCell();
         }
         return;
       case "Delete":
@@ -464,14 +482,15 @@ function openPalette(target) {
   returnFocusTo = document.activeElement;
   let current;
   if (target === "brush") {
-    ui.paletteTitle.textContent = "Choose brush color";
-    ui.paletteSub.textContent = "Paint mode uses this color.";
-    ui.erasePeg.textContent = "Eraser (empty hole)";
+    ui.paletteTitle.textContent = "Choose peg color";
+    ui.paletteSub.textContent = "Tapping an empty hole places this color.";
+    ui.erasePeg.hidden = true; // tapping a peg removes it, so no eraser needed
     current = brushColor;
   } else {
     current = cells[idx(target.r, target.c)];
     ui.paletteTitle.textContent = "Choose a peg color";
     ui.paletteSub.textContent = `Row ${target.r + 1}, column ${target.c + 1} — currently ${colorName(current)}.`;
+    ui.erasePeg.hidden = false;
     ui.erasePeg.textContent = "Remove peg";
   }
   let focusBtn = null;
@@ -482,6 +501,7 @@ function openPalette(target) {
   });
   ui.erasePeg.setAttribute("aria-pressed", current ? "false" : "true");
   ui.paletteDialog.showModal();
+  lastDialogOpen = performance.now();
   (focusBtn || ui.swatches.querySelector(".swatch-btn")).focus();
   redraw();
 }
@@ -491,7 +511,7 @@ function choosePaletteColor(col) {
   if (target === "brush") {
     brushColor = col;
     updateBrushButton();
-    toast(col ? `Brush: ${colorName(col)}.` : "Brush: eraser.");
+    toast(`Peg color: ${colorName(col)}.`);
   } else if (target) {
     if (cells[idx(target.r, target.c)] !== col) {
       pushUndo();
@@ -516,7 +536,7 @@ function cacheUI() {
   const $ = (id) => document.getElementById(id);
   ui = {
     gridSize: $("gridSize"),
-    paintToggle: $("paintToggle"),
+    askBtn: $("askBtn"),
     brushBtn: $("brushBtn"),
     brushSwatch: $("brushSwatch"),
     brushName: $("brushName"),
@@ -527,6 +547,7 @@ function cacheUI() {
     fileInput: $("fileInput"),
     fullBtn: $("fullBtn"),
     helpBtn: $("helpBtn"),
+    outlineBtn: $("outlineBtn"),
     menuBtn: $("menuBtn"),
     moreMenu: $("moreMenu"),
     paletteDialog: $("paletteDialog"),
@@ -558,13 +579,13 @@ function wireToolbar() {
     );
   });
 
-  ui.paintToggle.addEventListener("click", () => {
-    paintMode = !paintMode;
-    ui.paintToggle.setAttribute("aria-pressed", String(paintMode));
+  ui.askBtn.addEventListener("click", () => {
+    askColor = !askColor;
+    ui.askBtn.setAttribute("aria-pressed", String(askColor));
     toast(
-      paintMode
-        ? `Paint mode on: tap or drag to paint with ${brushColor ? colorName(brushColor) : "the eraser"}.`
-        : "Paint mode off: tap a hole to choose its color."
+      askColor
+        ? "Tapping a hole now opens the color palette."
+        : `Tap to place ${colorName(brushColor)}; tap a peg to remove it.`
     );
   });
 
@@ -578,6 +599,12 @@ function wireToolbar() {
   wireMenu();
 
   ui.brushBtn.addEventListener("click", () => openPalette("brush"));
+  ui.outlineBtn.addEventListener("click", () => {
+    showOutlines = !showOutlines;
+    ui.outlineBtn.setAttribute("aria-pressed", String(showOutlines));
+    redraw();
+    toast(showOutlines ? "Hole outlines on." : "Hole outlines off.");
+  });
   ui.undoBtn.addEventListener("click", undo);
   ui.clearBtn.addEventListener("click", clearBoard);
   ui.saveBtn.addEventListener("click", openSaveDialog);
@@ -586,6 +613,7 @@ function wireToolbar() {
   ui.helpBtn.addEventListener("click", () => {
     returnFocusTo = document.activeElement;
     ui.helpDialog.showModal();
+    lastDialogOpen = performance.now();
   });
 
   // fullscreen (hidden where unsupported, e.g. iPhone Safari —
@@ -632,7 +660,15 @@ function wireMenu() {
   const menu = ui.moreMenu;
   const items = () => [...menu.querySelectorAll("button:not([hidden])")];
 
+  const place = () => {
+    const r = btn.getBoundingClientRect();
+    menu.style.top = `${Math.round(r.bottom + 6)}px`;
+    menu.style.right = `${Math.max(6, Math.round(window.innerWidth - r.right))}px`;
+  };
+  window.addEventListener("resize", () => { if (!menu.hidden) place(); });
+
   const open = () => {
+    place();
     menu.hidden = false;
     btn.setAttribute("aria-expanded", "true");
     items()[0].focus();
@@ -700,7 +736,8 @@ function wireDialogs() {
   [ui.paletteDialog, ui.saveDialog, ui.helpDialog].forEach((dlg) => {
     // tap on the dimmed backdrop closes the dialog
     dlg.addEventListener("click", (e) => {
-      if (e.target === dlg) dlg.close();
+      // ignore the click that belongs to the tap which opened the dialog
+      if (e.target === dlg && performance.now() - lastDialogOpen > 400) dlg.close();
     });
     dlg.addEventListener("close", () => {
       if (dlg === ui.paletteDialog) paletteTarget = null;
@@ -725,6 +762,7 @@ function openSaveDialog() {
   returnFocusTo = document.activeElement;
   ui.fileName.value = defaultFileName();
   ui.saveDialog.showModal();
+  lastDialogOpen = performance.now();
   ui.fileName.focus();
   ui.fileName.select();
 }

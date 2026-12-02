@@ -46,6 +46,8 @@ html, body {
   flex: 0 0 auto;
   display: flex;
   flex-wrap: nowrap;               /* always one line */
+  overflow-x: auto;                /* very large text: scroll sideways, never clip */
+  scrollbar-width: none;
   align-items: center;
   gap: 6px;
   position: relative;
@@ -135,9 +137,8 @@ button.primary {
   flex: 0 0 auto;
 }
 .menu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
+  position: fixed;
+  z-index: 15;
   min-width: 190px;
   display: flex;
   flex-direction: column;
@@ -357,4 +358,11 @@ kbd {
   .toolbar { gap: 3px; padding-left: max(4px, var(--safe-left)); padding-right: max(4px, var(--safe-right)); }
   button, select { padding: 0 5px; font-size: 0.85rem; }
   #brushBtn { padding: 0 8px; }
+}
+
+/* Windows High Contrast / forced colors: keep the real peg colors visible */
+@media (forced-colors: active) {
+  .swatch, .brush-swatch { forced-color-adjust: none; }
+  #stage canvas { forced-color-adjust: none; }
+  button[aria-pressed="true"] { border: 3px solid Highlight; }
 }
