@@ -189,6 +189,8 @@ button[aria-pressed="true"]:hover:not(:disabled) { background: #ffe14d; color: #
   outline: 3px solid var(--accent);
   outline-offset: -3px;
 }
+/* light board: dark focus ring so it shows against the white canvas */
+body.light-board #stage canvas:focus-visible { outline-color: #000; }
 
 /* ---------- Dialogs ---------- */
 

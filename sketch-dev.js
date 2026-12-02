@@ -71,6 +71,11 @@ let brushColor = PALETTE[4].hex; // red
 let askColor = false; // Menu option: tap opens the palette for that hole
 let pendingAsk = null; // hole tapped while Ask color each tap is on
 let strokeAction = null; // during a tap/drag: a color to place, or null to remove
+let lightBoard = false; // Menu option: white board background
+const BLACK = "#000000";
+// black pegs are drawn in this gray on the dark board so they stay visible
+// (#5E5E5E is just over 3:1 against the dark board). The stored color stays black.
+const BLACK_ON_DARK = "#5E5E5E";
 let showOutlines = true; // light hole outlines (3:1+ contrast on the board)
 let undoStack = [];
 let boardLayout = { cw: 0, ch: 0, cell: 0, ox: 0, oy: 0 }; // cw/ch: column/row spacing
@@ -110,7 +115,8 @@ function setup() {
 }
 
 function draw() {
-  background(0);
+  const light = lightBoard;
+  background(light ? 232 : 0);
   const { cw, ch, cell, ox, oy } = boardLayout;
   if (cell <= 0) return;
   const n = gridSize;
@@ -118,17 +124,19 @@ function draw() {
   // board plate
   const pad = cell * 0.3;
   noStroke();
-  fill(10);
+  fill(light ? 255 : 10);
   rect(ox - pad, oy - pad, cw * n + pad * 2, ch * n + pad * 2, cell * 0.5);
 
   const d = cell * 0.78;
   const ctx = drawingContext;
 
   // empty holes
-  // outline gray 120 on the #0A0A0A board is ~4.5:1 (WCAG 1.4.11 needs 3:1)
-  stroke(showOutlines ? 120 : 52);
+  // outlines: gray 120 on the dark board ≈ 4.5:1; gray 118 on white ≈ 4.5:1
+  // (WCAG 1.4.11 needs 3:1)
+  if (light) stroke(showOutlines ? 118 : 205);
+  else stroke(showOutlines ? 120 : 52);
   strokeWeight(Math.max(showOutlines ? 1.5 : 1, cell * (showOutlines ? 0.06 : 0.05)));
-  fill(20);
+  fill(light ? 246 : 20);
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       if (!cells[r * n + c]) circle(ox + (c + 0.5) * cw, oy + (r + 0.5) * ch, d);
@@ -136,14 +144,22 @@ function draw() {
   }
 
   // lit pegs with glow (exact palette color for the peg itself)
-  noStroke();
-  ctx.shadowBlur = Math.min(40, cell * 0.6) * pixelDensity();
+  if (light) {
+    // thin dark rim so light colors (white, yellow) show on the white board
+    stroke(40);
+    strokeWeight(Math.max(1, cell * 0.04));
+    ctx.shadowBlur = Math.min(16, cell * 0.25) * pixelDensity();
+  } else {
+    noStroke();
+    ctx.shadowBlur = Math.min(40, cell * 0.6) * pixelDensity();
+  }
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       const col = cells[r * n + c];
       if (!col) continue;
-      ctx.shadowColor = col;
-      fill(col);
+      const shown = !light && col.toUpperCase() === BLACK ? BLACK_ON_DARK : col;
+      ctx.shadowColor = shown;
+      fill(shown);
       circle(ox + (c + 0.5) * cw, oy + (r + 0.5) * ch, d);
     }
   }
@@ -151,6 +167,7 @@ function draw() {
   ctx.shadowColor = "transparent";
 
   // small specular highlight so pegs read as plastic
+  noStroke();
   fill(255, 255, 255, 70);
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
@@ -278,6 +295,7 @@ function setCell(r, c, col) {
 function colorName(col) {
   if (!col) return "empty";
   const key = col.toUpperCase();
+  if (key === BLACK) return lightBoard ? "Black" : "Black (shown gray)";
   const p = PALETTE.find((p) => p.hex === key);
   if (p) return p.name;
   const a = ARCADE_PALETTE.find((a) => a.hex === key);
@@ -607,6 +625,8 @@ function cacheUI() {
     pasteForm: $("pasteForm"),
     pasteText: $("pasteText"),
     pasteConvert: $("pasteConvert"),
+    pasteBlack: $("pasteBlack"),
+    lightBtn: $("lightBtn"),
     pasteInfo: $("pasteInfo"),
     pasteClipboard: $("pasteClipboard"),
     pasteCancel: $("pasteCancel"),
@@ -647,6 +667,7 @@ function wireToolbar() {
   wireMenu();
 
   ui.brushBtn.addEventListener("click", () => openPalette("brush"));
+  ui.lightBtn.addEventListener("click", () => setLightBoard(!lightBoard, true));
   ui.outlineBtn.addEventListener("click", () => {
     showOutlines = !showOutlines;
     ui.outlineBtn.setAttribute("aria-pressed", String(showOutlines));
@@ -757,6 +778,20 @@ function wireMenu() {
   });
 }
 
+function setLightBoard(on, announceIt = false) {
+  lightBoard = !!on;
+  ui.lightBtn.setAttribute("aria-pressed", String(lightBoard));
+  document.body.classList.toggle("light-board", lightBoard);
+  redraw();
+  if (announceIt) {
+    toast(
+      lightBoard
+        ? "Light board on. Black pegs show as black."
+        : "Dark board on. Black pegs show as gray."
+    );
+  }
+}
+
 function updateBrushButton() {
   if (brushColor) {
     ui.brushSwatch.style.backgroundColor = brushColor;
@@ -784,12 +819,13 @@ function wireDialogs() {
   ui.pasteCancel.addEventListener("click", () => ui.pasteDialog.close());
   ui.pasteText.addEventListener("input", updatePasteInfo);
   ui.pasteConvert.addEventListener("change", updatePasteInfo);
+  ui.pasteBlack.addEventListener("change", updatePasteInfo);
   ui.pasteClipboard.addEventListener("click", pasteFromClipboardButton);
   ui.pasteForm.addEventListener("submit", (e) => {
     e.preventDefault();
     try {
       const img = parseArcadeImage(ui.pasteText.value);
-      placeArcadeImage(img, ui.pasteConvert.checked);
+      placeArcadeImage(img, ui.pasteConvert.checked, ui.pasteBlack.checked);
       ui.pasteDialog.close();
     } catch (err) {
       showPasteInfo(err.message, true);
@@ -1044,8 +1080,9 @@ function parseArcadeImage(text) {
   return { w, h, rows: rows.map((r) => r.toLowerCase().padEnd(w, ".")) };
 }
 
-function arcadeCharToHex(ch, toPeg) {
-  if (ch === "." || ch === "0" || ch === "f") return null; // empty hole
+function arcadeCharToHex(ch, toPeg, keepBlack) {
+  if (ch === "." || ch === "0") return null; // transparent → empty hole
+  if (ch === "f") return keepBlack ? BLACK : null; // black peg, or empty hole
   if (toPeg) return PEG_FOR_ARCADE[ch] || null;
   const a = ARCADE_PALETTE.find((a) => a.ch === ch);
   return a ? a.hex : null;
@@ -1053,7 +1090,7 @@ function arcadeCharToHex(ch, toPeg) {
 
 // Replaces the board with the image, centered. Keeps the current grid size
 // if the image fits; otherwise switches to 32 × 32.
-function placeArcadeImage(img, toPeg) {
+function placeArcadeImage(img, toPeg, keepBlack = true) {
   const needed = Math.max(img.w, img.h);
   const n = needed <= gridSize ? gridSize : 32;
   pushUndo();
@@ -1064,7 +1101,7 @@ function placeArcadeImage(img, toPeg) {
   let pegs = 0;
   img.rows.forEach((row, r) => {
     [...row].forEach((ch, c) => {
-      const col = arcadeCharToHex(ch, toPeg);
+      const col = arcadeCharToHex(ch, toPeg, keepBlack);
       if (col) {
         cells[(oy + r) * n + (ox + c)] = col;
         pegs++;
@@ -1092,7 +1129,8 @@ function updatePasteInfo() {
   }
   try {
     const img = parseArcadeImage(text);
-    const colors = new Set(img.rows.join("").replace(/[.0f]/g, ""));
+    const keepBlack = ui.pasteBlack.checked;
+    const colors = new Set(img.rows.join("").replace(keepBlack ? /[.0]/g : /[.0f]/g, ""));
     const n = Math.max(img.w, img.h) <= gridSize ? gridSize : 32;
     showPasteInfo(
       `Found a ${img.w} × ${img.h} image with ${colors.size} color${colors.size === 1 ? "" : "s"}. ` +
@@ -1155,6 +1193,7 @@ function drawingToJSONText() {
     `  "app": ${JSON.stringify(APP_ID)},`,
     `  "version": ${FILE_VERSION},`,
     `  "gridSize": ${n},`,
+    `  "background": ${JSON.stringify(lightBoard ? "light" : "dark")},`,
     `  "savedAt": ${JSON.stringify(new Date().toISOString())},`,
     `  "palette": [`,
     PALETTE.map((p) => "    " + JSON.stringify(p)).join(",\n"),
@@ -1202,6 +1241,7 @@ async function handleFileOpen() {
     computeLayout();
     updateCanvasLabel();
     redraw();
+    if (parsed.background) setLightBoard(parsed.background === "light");
     toast(`Opened ${file.name} (${gridSize} × ${gridSize}).`);
   } catch (err) {
     toast(`Couldn't open ${file.name}: ${err.message}`, true);
@@ -1239,7 +1279,9 @@ function parseDrawing(data) {
       `unrecognized color at row ${Math.floor(i / size) + 1}, column ${(i % size) + 1}.`
     );
   });
-  return { size, cells: out };
+  const background =
+    data.background === "light" || data.background === "dark" ? data.background : null;
+  return { size, cells: out, background };
 }
 
 // ---------- Messages ----------

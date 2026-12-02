@@ -48,6 +48,7 @@
           <button type="button" id="saveBtn">Save…</button>
           <button type="button" id="openBtn">Open…</button>
           <button type="button" id="askBtn" aria-pressed="false">Ask color each tap</button>
+          <button type="button" id="lightBtn" aria-pressed="false">Light board</button>
           <button type="button" id="outlineBtn" aria-pressed="true">Hole outlines</button>
           <button type="button" id="fullBtn" aria-pressed="false">Full screen</button>
           <button type="button" id="helpBtn">Help</button>
@@ -128,12 +129,17 @@
       <p id="pasteHow" class="dialog-sub">
         In MakeCode Arcade, copy an image from the image editor (Ctrl+C or ⌘+C), or copy an
         <code>img`…`</code> image from the JavaScript view. Then paste it in the box below
-        (Ctrl+V, ⌘+V, or long-press → Paste on iPad). Images up to 32 × 32 fit. Black
-        (<code>f</code>) and transparent pixels become empty holes.
+        (Ctrl+V, ⌘+V, or long-press → Paste on iPad). Images up to 32 × 32 fit. Transparent
+        pixels become empty holes.
       </p>
       <label for="pasteText">Image text</label>
       <textarea id="pasteText" rows="8" spellcheck="false" wrap="off" autocomplete="off"
                 placeholder="img`&#10;. . 2 2 . .&#10;. 2 5 5 2 .&#10;`"></textarea>
+      <label class="check" for="pasteBlack">
+        <input type="checkbox" id="pasteBlack" checked>
+        Place black (<code>f</code>) pixels as black pegs (shown gray on the dark board;
+        uncheck to leave them as empty holes)
+      </label>
       <label class="check" for="pasteConvert">
         <input type="checkbox" id="pasteConvert">
         Change colors to the 16 peg colors (otherwise keep exact Arcade colors)
@@ -161,7 +167,7 @@
         <li><strong>Copy</strong> (in the toolbar on wider screens, and in the Menu) copies the board as an image you can paste into the MakeCode Arcade image editor.</li>
         <li><strong>Paste</strong> (toolbar on wider screens, the Menu, or Ctrl/⌘+V on the board) brings in a copied MakeCode Arcade image. It replaces the board; Undo brings the old one back.</li>
         <li><strong>Menu</strong> has Copy for MakeCode Arcade, Paste from MakeCode Arcade, Clear board, Save, Open, Ask color each tap (choose a color
-          for every hole you tap), Hole outlines, Full screen, and Help.</li>
+          for every hole you tap), Light board (white background, where black pegs show as black), Hole outlines, Full screen, and Help.</li>
       </ul>
       <h3>Keyboard</h3>
       <ul class="help-list">

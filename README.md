@@ -20,7 +20,8 @@ The app runs in the browser and needs no install. It fills the whole screen on i
 - **Ask color each tap** (in the Menu) opens the 16-color palette for every hole you tap instead
 - **Menu → Save** downloads the drawing as JSON; **Menu → Open** loads it back
 - **Copy for MakeCode Arcade** (toolbar Copy on wider screens, and in the Menu) copies the board as MakeCode Arcade image text you can paste into the Arcade image editor. Each peg color uses the nearest Arcade palette color, and empty holes are transparent.
-- **Paste from MakeCode Arcade** (toolbar Paste on wider screens, the Menu, or Ctrl/⌘+V on the board) brings in a copied MakeCode Arcade image up to 32 × 32. The image is centered and replaces the board, and Undo brings the old board back. Colors stay exact Arcade colors unless you choose to change them to the 16 peg colors. Black (`f`) and transparent pixels become empty holes.
+- **Paste from MakeCode Arcade** (toolbar Paste on wider screens, the Menu, or Ctrl/⌘+V on the board) brings in a copied MakeCode Arcade image up to 32 × 32. The image is centered and replaces the board, and Undo brings the old board back. Colors stay exact Arcade colors unless you choose to change them to the 16 peg colors. Black (`f`) pixels become black pegs (or empty holes if you uncheck that option), and transparent pixels become empty holes.
+- **Light board** (in the Menu) switches to a white board where black pegs show as true black. On the dark board, black pegs show as dark gray (#5E5E5E) so you can see them, but they're still saved and copied as black. Your board choice is saved in the JSON file.
 
 ## Accessibility (WCAG 2.2 AA / Section 508)
 - All controls are real HTML buttons with visible text labels and 44 × 44 px touch targets
@@ -59,7 +60,7 @@ Each character is one hole: `.` is empty (transparent), and `1`–`9` and `a`–
 Colors from a loaded file that aren't in the peg palette use the nearest Arcade color in OKLab color space.
 
 ### Pasting from MakeCode Arcade
-Paste accepts the same `` img`…` `` text, with or without the `` img` `` wrapper. Each Arcade color keeps its exact color, so copying a pasted image back out gives the same Arcade image. If you choose **Change colors to the 16 peg colors**, each Arcade color becomes the peg color it was copied from: Arcade green becomes Lime, purple becomes Magenta, dark purple becomes Purple, light blue becomes Sky Blue, mauve becomes Gray, and tan becomes Light Gray. The board has no black pegs, so black (`f`) becomes an empty hole.
+Paste accepts the same `` img`…` `` text, with or without the `` img` `` wrapper. Each Arcade color keeps its exact color, so copying a pasted image back out gives the same Arcade image. If you choose **Change colors to the 16 peg colors**, each Arcade color becomes the peg color it was copied from: Arcade green becomes Lime, purple becomes Magenta, dark purple becomes Purple, light blue becomes Sky Blue, mauve becomes Gray, and tan becomes Light Gray. Black (`f`) becomes a black peg (shown gray on the dark board, true black on the Light board), or an empty hole if you uncheck **Place black pixels as black pegs**. Black stays black, even with the 16-peg-color option, because the peg palette has no black.
 
 ## File format
 ```json
@@ -67,6 +68,7 @@ Paste accepts the same `` img`…` `` text, with or without the `` img` `` wrapp
   "app": "ltbrt-peg-board",
   "version": 1,
   "gridSize": 16,
+  "background": "dark",
   "savedAt": "2026-12-02T15:22:00.000Z",
   "palette": [{ "name": "White", "hex": "#FFFFFF" }, ...],
   "cells": [
@@ -76,7 +78,7 @@ Paste accepts the same `` img`…` `` text, with or without the `` img` `` wrapp
 }
 ```
 `cells` holds `gridSize` rows of `gridSize` entries. Each entry is `null` (an empty hole) or a `"#RRGGBB"` color.
-Open also accepts a flat array of `gridSize²` cells, and palette index numbers (0–15) in place of hex colors.
+`background` is `"dark"` or `"light"` and is optional. Open also accepts a flat array of `gridSize²` cells, and palette index numbers (0–15) in place of hex colors.
 
 ## Files
 - `index.html` + `sketch.js`: production build, using `libraries/p5.js`
