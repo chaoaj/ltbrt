@@ -23,8 +23,13 @@
       <div class="field">
         <label for="gridSize" class="grid-label">Grid</label>
         <select id="gridSize">
-          <option value="16">16 × 16</option>
-          <option value="32">32 × 32</option>
+          <option value="5x5">5 × 5</option>
+          <option value="5x7">5 × 7</option>
+          <option value="8x8">8 × 8</option>
+          <option value="16x16" selected>16 × 16</option>
+          <option value="32x32">32 × 32</option>
+          <option value="160x120">160 × 120</option>
+          <option value="custom">Custom…</option>
         </select>
       </div>
 
@@ -129,12 +134,16 @@
       <p id="pasteHow" class="dialog-sub">
         In MakeCode Arcade, copy an image from the image editor (Ctrl+C or ⌘+C), or copy an
         <code>img`…`</code> image from the JavaScript view. Then paste it in the box below
-        (Ctrl+V, ⌘+V, or long-press → Paste on iPad). Images up to 32 × 32 fit. Transparent
+        (Ctrl+V, ⌘+V, or long-press → Paste on iPad). Images up to 160 × 160 fit, including full 160 × 120 Arcade screens. Transparent
         pixels become empty holes.
       </p>
       <label for="pasteText">Image text</label>
       <textarea id="pasteText" rows="8" spellcheck="false" wrap="off" autocomplete="off"
                 placeholder="img`&#10;. . 2 2 . .&#10;. 2 5 5 2 .&#10;`"></textarea>
+      <label class="check" for="pasteMatch">
+        <input type="checkbox" id="pasteMatch" checked>
+        Make the board the same size as the image (otherwise center it on the current board)
+      </label>
       <label class="check" for="pasteBlack">
         <input type="checkbox" id="pasteBlack" checked>
         Place black (<code>f</code>) pixels as black pegs (shown gray on the dark board;
@@ -153,6 +162,34 @@
     </form>
   </dialog>
 
+  <!-- Custom board size -->
+  <dialog id="sizeDialog" aria-labelledby="sizeTitle" aria-describedby="sizeHow">
+    <form id="sizeForm" class="dialog-body" novalidate>
+      <h2 id="sizeTitle">Custom board size</h2>
+      <p id="sizeHow" class="dialog-sub">Width is the number of holes across; height is the
+        number of holes down. Each can be 1 to 160. A new size starts a new board, and Undo
+        brings the old one back.</p>
+      <div class="size-row">
+        <div class="size-field">
+          <label for="sizeW">Width</label>
+          <input id="sizeW" type="number" inputmode="numeric" min="1" max="160" step="1"
+                 required aria-describedby="sizeError">
+        </div>
+        <span class="size-x" aria-hidden="true">×</span>
+        <div class="size-field">
+          <label for="sizeH">Height</label>
+          <input id="sizeH" type="number" inputmode="numeric" min="1" max="160" step="1"
+                 required aria-describedby="sizeError">
+        </div>
+      </div>
+      <p id="sizeError" class="copy-status error" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="submit" class="primary">Make board</button>
+        <button type="button" id="sizeCancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Help -->
   <dialog id="helpDialog" aria-labelledby="helpTitle">
     <div class="dialog-body">
@@ -162,7 +199,8 @@
           <strong>Tap a peg</strong> to remove it.</li>
         <li><strong>Drag</strong> to place a row of pegs, or start the drag on a peg to remove several.</li>
         <li>The <strong>color button</strong> (next to Grid) sets which of the 16 colors you place.</li>
-        <li><strong>Grid</strong> switches between 16 × 16 and 32 × 32. This starts a new board;
+        <li><strong>Grid</strong> sets the board size: 5 × 5 (micro:bit), 5 × 7, 8 × 8, 16 × 16,
+          32 × 32, 160 × 120 (the Arcade screen), or Custom (any width and height up to 160). A new size starts a new board;
           Undo brings the old one back.</li>
         <li><strong>Copy</strong> (in the toolbar on wider screens, and in the Menu) copies the board as an image you can paste into the MakeCode Arcade image editor.</li>
         <li><strong>Paste</strong> (toolbar on wider screens, the Menu, or Ctrl/⌘+V on the board) brings in a copied MakeCode Arcade image. It replaces the board; Undo brings the old one back.</li>
@@ -171,7 +209,7 @@
       </ul>
       <h3>Keyboard</h3>
       <ul class="help-list">
-        <li>Tab to the board, then use the <kbd>Arrow</kbd> keys to move.</li>
+        <li>Tab to the board, then use the <kbd>Arrow</kbd> keys to move (<kbd>Shift</kbd> + <kbd>Arrow</kbd> jumps 8 holes).</li>
         <li><kbd>Enter</kbd> or <kbd>Space</kbd>: place or remove a peg (or choose a color, if Ask color each tap is on).</li>
         <li><kbd>Delete</kbd>: remove the peg.</li>
         <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>V</kbd>: paste a copied MakeCode Arcade image onto the board.</li>

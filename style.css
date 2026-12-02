@@ -434,6 +434,25 @@ kbd {
 .check input { width: 24px; height: 24px; flex: 0 0 auto; accent-color: var(--accent); }
 .copy-status.error { color: #ffb3b3; }
 
+/* ---------- Custom size dialog ---------- */
+
+#sizeDialog { width: min(94vw, 380px); }
+.size-row { display: flex; align-items: flex-end; gap: 10px; }
+.size-field { flex: 1; }
+.size-field label { display: block; font-weight: 600; margin-bottom: 4px; }
+.size-field input {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-size: 1.1rem;
+  color: var(--text);
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 10px;
+}
+.size-x { font-size: 1.4rem; padding-bottom: 8px; }
+
 /* Windows High Contrast / forced colors: keep the real peg colors visible */
 @media (forced-colors: active) {
   .swatch, .brush-swatch, .mini { forced-color-adjust: none; }
