@@ -34,12 +34,14 @@
       </button>
 
       <button type="button" id="undoBtn" disabled>Undo</button>
+      <button type="button" id="arcadeBtn" class="wide-only">Copy</button>
 
       <div class="menu-wrap">
         <button type="button" id="menuBtn" aria-expanded="false" aria-controls="moreMenu">
           Menu <span aria-hidden="true">▾</span>
         </button>
         <div id="moreMenu" class="menu" hidden>
+          <button type="button" id="arcadeMenuBtn">Copy for MakeCode Arcade…</button>
           <button type="button" id="clearBtn">Clear board</button>
           <button type="button" id="saveBtn">Save…</button>
           <button type="button" id="openBtn">Open…</button>
@@ -92,6 +94,31 @@
     </form>
   </dialog>
 
+  <!-- Copy for MakeCode Arcade -->
+  <dialog id="arcadeDialog" aria-labelledby="arcadeTitle" aria-describedby="arcadeHow">
+    <div class="dialog-body">
+      <h2 id="arcadeTitle">Copy for MakeCode Arcade</h2>
+      <p id="arcadeHow" class="dialog-sub">
+        Select <strong>Copy</strong>, then in MakeCode Arcade open an image editor, click
+        the drawing area, and paste (Ctrl+V, ⌘+V on a Mac, or long-press → Paste on iPad).
+        If part of the picture is cut off, set the image size to match first
+        (<span id="arcadeSize">16 × 16</span>). You can also paste the text into the
+        JavaScript view in place of an image.
+      </p>
+      <label for="arcadeText">Image text</label>
+      <textarea id="arcadeText" readonly rows="8" spellcheck="false" wrap="off"></textarea>
+      <h3>Colors</h3>
+      <p class="dialog-sub">MakeCode Arcade uses its own 15-color palette, so each peg uses the
+        closest Arcade color. Empty holes are transparent (<code>.</code>).</p>
+      <ul id="arcadeMap" class="map-list"></ul>
+      <p id="arcadeStatus" class="copy-status" role="status" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" id="arcadeCopy" class="primary">Copy</button>
+        <button type="button" id="arcadeClose">Close</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Help -->
   <dialog id="helpDialog" aria-labelledby="helpTitle">
     <div class="dialog-body">
@@ -103,7 +130,8 @@
         <li>The <strong>color button</strong> (next to Grid) sets which of the 16 colors you place.</li>
         <li><strong>Grid</strong> switches between 16 × 16 and 32 × 32. This starts a new board;
           Undo brings the old one back.</li>
-        <li><strong>Menu</strong> has Clear board, Save, Open, Ask color each tap (choose a color
+        <li><strong>Copy</strong> (in the toolbar on wider screens, and in the Menu) copies the board as an image you can paste into the MakeCode Arcade image editor.</li>
+        <li><strong>Menu</strong> has Copy for MakeCode Arcade, Clear board, Save, Open, Ask color each tap (choose a color
           for every hole you tap), Hole outlines, Full screen, and Help.</li>
       </ul>
       <h3>Keyboard</h3>

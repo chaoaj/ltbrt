@@ -19,6 +19,7 @@ The app runs in the browser and needs no install. It fills the whole screen on i
 - One-line toolbar: Grid, color, Undo (up to 100 steps), and a Menu with Clear board, Save, Open, Ask color each tap, Hole outlines, Full screen (where supported), and Help
 - **Ask color each tap** (in the Menu) opens the 16-color palette for every hole you tap instead
 - **Menu → Save** downloads the drawing as JSON; **Menu → Open** loads it back
+- **Copy for MakeCode Arcade** (toolbar Copy on wider screens, and in the Menu) copies the board as MakeCode Arcade image text you can paste into the Arcade image editor. Each peg color uses the nearest Arcade palette color, and empty holes are transparent.
 
 ## Accessibility (WCAG 2.2 AA / Section 508)
 - All controls are real HTML buttons with visible text labels and 44 × 44 px touch targets
@@ -32,6 +33,29 @@ White `#FFFFFF`, Light Gray `#C0C0C0`, Gray `#808080`, Brown `#8B4513`,
 Red `#FF0000`, Orange `#FF8C00`, Yellow `#FFFF00`, Lime `#00FF00`,
 Green `#008000`, Teal `#008080`, Cyan `#00FFFF`, Sky Blue `#87CEEB`,
 Blue `#0000FF`, Purple `#800080`, Magenta `#FF00FF`, Pink `#FF69B4`
+
+## MakeCode Arcade export
+Copy puts the board on the clipboard as an image literal:
+```
+img`
+. . 2 4 . .
+. . 8 7 . .
+`
+```
+Each character is one hole: `.` is empty (transparent), and `1`–`9` and `a`–`f` are MakeCode Arcade's default palette colors.
+
+| Peg color | Arcade | Peg color | Arcade |
+|---|---|---|---|
+| White | `1` #FFFFFF | Lime | `7` #78DC52 |
+| Light Gray | `d` #E5CDC4 | Green | `7` #78DC52 |
+| Gray | `b` #A4839F | Teal | `6` #249CA3 |
+| Brown | `e` #91463D | Cyan | `9` #87F2FF |
+| Red | `2` #FF2121 | Sky Blue | `9` #87F2FF |
+| Orange | `4` #FF8135 | Blue | `8` #003FAD |
+| Yellow | `5` #FFF609 | Purple | `c` #5C406C |
+| Pink | `3` #FF93C4 | Magenta | `a` #8E2EC4 |
+
+Colors from a loaded file that aren't in the peg palette use the nearest Arcade color in OKLab color space.
 
 ## File format
 ```json

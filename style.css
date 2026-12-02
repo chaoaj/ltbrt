@@ -104,6 +104,9 @@ button.primary {
   color: #000;
   border-color: var(--text);
 }
+/* keep strong contrast on hover for filled buttons */
+button.primary:hover:not(:disabled) { background: #fff; color: #000; }
+button[aria-pressed="true"]:hover:not(:disabled) { background: #ffe14d; color: #000; }
 
 :focus-visible {
   outline: 3px solid var(--accent);
@@ -360,9 +363,50 @@ kbd {
   #brushBtn { padding: 0 8px; }
 }
 
+/* ---------- MakeCode Arcade copy dialog ---------- */
+
+#arcadeDialog { width: min(94vw, 620px); }
+#arcadeDialog label { display: block; font-weight: 600; margin: 4px 0; }
+#arcadeText {
+  display: block;
+  width: 100%;
+  font: 0.8rem/1.25 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: #000;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  white-space: pre;
+  overflow: auto;
+  resize: vertical;
+}
+.map-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 4px 12px;
+  font-size: 0.9rem;
+}
+.map-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 28px; }
+.map-part { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.mini {
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px #000; flex: 0 0 auto;
+}
+.map-list code, .dialog-sub code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  background: #000; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px;
+}
+.copy-status { min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
+
+/* toolbar Copy shows on wider screens; it is always in the Menu */
+@media (max-width: 440px) { .wide-only { display: none; } }
+
 /* Windows High Contrast / forced colors: keep the real peg colors visible */
 @media (forced-colors: active) {
-  .swatch, .brush-swatch { forced-color-adjust: none; }
+  .swatch, .brush-swatch, .mini { forced-color-adjust: none; }
   #stage canvas { forced-color-adjust: none; }
   button[aria-pressed="true"] { border: 3px solid Highlight; }
 }
