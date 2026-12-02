@@ -172,12 +172,17 @@ function fitCanvas() {
 }
 
 function computeLayout(w = width, h = height) {
-  // Stretch the grid to fill the whole board area (full width and height).
-  // Columns and rows may be spaced differently; pegs stay round.
-  const pad = Math.max(10, Math.min(w, h) * 0.025);
-  const cw = Math.max(1, w - pad * 2) / gridSize;
-  const ch = Math.max(1, h - pad * 2) / gridSize;
-  boardLayout = { cw, ch, cell: Math.min(cw, ch), ox: pad, oy: pad };
+  // Exactly gridSize × gridSize evenly spaced holes, as large as possible
+  // while the whole grid fits on screen (portrait or landscape), centered.
+  const pad = Math.max(8, Math.min(w, h) * 0.02);
+  const cell = Math.max(1, Math.min(w - pad * 2, h - pad * 2)) / gridSize;
+  boardLayout = {
+    cw: cell,
+    ch: cell,
+    cell,
+    ox: (w - cell * gridSize) / 2,
+    oy: (h - cell * gridSize) / 2,
+  };
 }
 
 function cellAt(e) {

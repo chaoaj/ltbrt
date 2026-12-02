@@ -12,7 +12,7 @@ The app runs in the browser and needs no install. It fills the whole screen on i
 [Production url](https://chaoaj.github.io/ltbrt/)
 
 ## Features
-- 16 × 16 or 32 × 32 grid of holes on a black board, stretched to fill the screen
+- Exactly 16 × 16 or 32 × 32 evenly spaced holes on a black board, sized as large as fits the screen in portrait or landscape
 - **Tap an empty hole** to place a peg in the current color; **tap a peg** to remove it
 - **Drag** to place a line of pegs, or start a drag on a peg to remove several
 - The **color button** locks in one of 16 colors for placing pegs
