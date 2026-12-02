@@ -15,8 +15,8 @@ The app runs in the browser and needs no install. It fills the whole screen on i
 - 16 × 16 or 32 × 32 grid of holes on a black board
 - Tap a hole to pick from a 16-color palette, or remove the peg
 - **Paint mode**: tap or drag to paint with the brush color (or the eraser)
-- Undo (up to 100 steps), Clear, Full screen (where the browser supports it)
-- **Save** downloads the drawing as JSON; **Open** loads it back
+- One-line toolbar: Grid, Paint, brush color, Undo (up to 100 steps), and a Menu with Clear, Save, Open, Full screen (where supported), and Help
+- **Menu → Save** downloads the drawing as JSON; **Menu → Open** loads it back
 
 ## Accessibility (WCAG 2.2 AA / Section 508)
 - All controls are real HTML buttons with visible text labels and 44 × 44 px touch targets

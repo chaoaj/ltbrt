@@ -527,6 +527,8 @@ function cacheUI() {
     fileInput: $("fileInput"),
     fullBtn: $("fullBtn"),
     helpBtn: $("helpBtn"),
+    menuBtn: $("menuBtn"),
+    moreMenu: $("moreMenu"),
     paletteDialog: $("paletteDialog"),
     paletteTitle: $("paletteTitle"),
     paletteSub: $("paletteSub"),
@@ -572,6 +574,8 @@ function wireToolbar() {
     cnv.elt.focus();
     announceCell();
   });
+
+  wireMenu();
 
   ui.brushBtn.addEventListener("click", () => openPalette("brush"));
   ui.undoBtn.addEventListener("click", undo);
@@ -619,6 +623,49 @@ function wireToolbar() {
     if (tag === "input" || tag === "select" || tag === "textarea") return;
     e.preventDefault();
     undo();
+  });
+}
+
+// Disclosure menu for Clear / Save / Open / Full screen / Help
+function wireMenu() {
+  const btn = ui.menuBtn;
+  const menu = ui.moreMenu;
+  const items = () => [...menu.querySelectorAll("button:not([hidden])")];
+
+  const open = () => {
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    items()[0].focus();
+  };
+  ui.closeMenu = (returnFocus = true) => {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    btn.setAttribute("aria-expanded", "false");
+    if (returnFocus) btn.focus();
+  };
+
+  btn.addEventListener("click", () => (menu.hidden ? open() : ui.closeMenu()));
+
+  // runs before each item's own click handler, so dialogs that open next
+  // return focus to the Menu button when they close
+  menu.addEventListener("click", () => ui.closeMenu(true), true);
+
+  menu.addEventListener("keydown", (e) => {
+    const list = items();
+    const i = list.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); ui.closeMenu(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); list[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); list[list.length - 1].focus(); }
+    else if (e.key === "Tab") { ui.closeMenu(false); }
+  });
+
+  // tap/click anywhere else closes it
+  document.addEventListener("pointerdown", (e) => {
+    if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) {
+      ui.closeMenu(false);
+    }
   });
 }
 

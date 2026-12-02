@@ -45,9 +45,11 @@ html, body {
 .toolbar {
   flex: 0 0 auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;               /* always one line */
   align-items: center;
   gap: 6px;
+  position: relative;
+  z-index: 5;
   padding: max(6px, var(--safe-top)) max(8px, var(--safe-right)) 6px max(8px, var(--safe-left));
   background: #0d0d0d;
   border-bottom: 1px solid #3a3a3a;
@@ -124,6 +126,40 @@ button.primary {
     linear-gradient(135deg, transparent 44%, #fff 44%, #fff 56%, transparent 56%),
     #141414 !important;
 }
+
+/* ---------- Menu (Clear, Save, Open, Full screen, Help) ---------- */
+
+.menu-wrap {
+  position: relative;
+  margin-left: auto;               /* push Menu to the right edge */
+  flex: 0 0 auto;
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+.menu[hidden] { display: none; }
+.menu button {
+  text-align: left;
+  width: 100%;
+  background: transparent;
+  border-color: transparent;
+}
+.menu button:hover { background: var(--control-hover); }
+.menu button[aria-pressed="true"] { background: var(--accent); color: #000; }
+#menuBtn[aria-expanded="true"] { background: var(--control-hover); border-color: var(--text); }
+
+.toolbar > * { flex: 0 0 auto; }
 
 /* ---------- Board ---------- */
 
@@ -295,35 +331,30 @@ kbd {
 }
 .skip-link:focus { top: 8px; }
 
-/* ---------- Short landscape phones: toolbar becomes a side column ---------- */
-
-@media (orientation: landscape) and (max-height: 520px) {
-  #app { flex-direction: row; }
-  .toolbar {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: center;
-    width: 236px;
-    padding: max(6px, var(--safe-top)) 6px 6px max(8px, var(--safe-left));
-    border-bottom: none;
-    border-right: 1px solid #3a3a3a;
-    overflow-y: auto;
-  }
-  .toolbar .title { grid-column: 1 / -1; margin: 0 0 2px; font-size: 0.95rem; }
-  .toolbar .field { grid-column: 1 / -1; }
-  .toolbar .field select { flex: 1; }
-  .toolbar #brushBtn { grid-column: 1 / -1; justify-content: center; }
-  .toolbar button { padding: 0 6px; }
-  #stage { margin-left: 0; margin-top: var(--safe-top); }
-}
-
-/* ---------- Small screens ---------- */
+/* ---------- Small screens: stay on one line ---------- */
 
 @media (max-width: 760px) {
   .title { /* keep the heading for screen readers, save space visually */
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap; margin: -1px;
   }
-  .toolbar { gap: 5px; padding-top: max(5px, var(--safe-top)); padding-bottom: 5px; }
-  button, select { padding: 0 9px; font-size: 0.9rem; }
+  .toolbar { gap: 4px; padding-top: max(5px, var(--safe-top)); padding-bottom: 5px; }
+  button, select { padding: 0 8px; font-size: 0.9rem; }
+  .menu button { padding: 0 12px; }
+}
+
+@media (max-width: 480px) {
+  /* hide visible words that also exist for screen readers */
+  .grid-label, .brush-name {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; margin: -1px;
+  }
+  #brushBtn { padding: 0 10px; }
+  button, select { padding: 0 7px; }
+}
+
+@media (max-width: 360px) {
+  .toolbar { gap: 3px; padding-left: max(4px, var(--safe-left)); padding-right: max(4px, var(--safe-right)); }
+  button, select { padding: 0 5px; font-size: 0.85rem; }
+  #brushBtn { padding: 0 8px; }
 }
