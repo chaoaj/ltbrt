@@ -5,6 +5,7 @@
   - Tap an empty hole to place a peg in the current color; tap a peg to remove it
   - Drag to place (or remove) many pegs; the color button picks from 16 colors
   - Menu option "Ask color each tap" opens the palette for each hole instead
+  - Copy to / paste from MakeCode Arcade image text (img`...`)
   - Undo, clear, save to JSON, open from JSON
   - Keyboard: arrow keys move, Enter/Space choose color, Delete removes a peg,
     Ctrl/Cmd+Z undo
@@ -38,21 +39,21 @@ const PALETTE = Object.freeze([
 // Index 0 is transparent and is written as "." for empty holes.
 // Source: https://arcade.makecode.com/developer/images
 const ARCADE_PALETTE = Object.freeze([
-  { ch: "1", hex: "#FFFFFF" },
-  { ch: "2", hex: "#FF2121" },
-  { ch: "3", hex: "#FF93C4" },
-  { ch: "4", hex: "#FF8135" },
-  { ch: "5", hex: "#FFF609" },
-  { ch: "6", hex: "#249CA3" },
-  { ch: "7", hex: "#78DC52" },
-  { ch: "8", hex: "#003FAD" },
-  { ch: "9", hex: "#87F2FF" },
-  { ch: "a", hex: "#8E2EC4" },
-  { ch: "b", hex: "#A4839F" },
-  { ch: "c", hex: "#5C406C" },
-  { ch: "d", hex: "#E5CDC4" },
-  { ch: "e", hex: "#91463D" },
-  { ch: "f", hex: "#000000" },
+  { ch: "1", name: "Arcade white", hex: "#FFFFFF" },
+  { ch: "2", name: "Arcade red", hex: "#FF2121" },
+  { ch: "3", name: "Arcade pink", hex: "#FF93C4" },
+  { ch: "4", name: "Arcade orange", hex: "#FF8135" },
+  { ch: "5", name: "Arcade yellow", hex: "#FFF609" },
+  { ch: "6", name: "Arcade teal", hex: "#249CA3" },
+  { ch: "7", name: "Arcade green", hex: "#78DC52" },
+  { ch: "8", name: "Arcade blue", hex: "#003FAD" },
+  { ch: "9", name: "Arcade light blue", hex: "#87F2FF" },
+  { ch: "a", name: "Arcade purple", hex: "#8E2EC4" },
+  { ch: "b", name: "Arcade mauve", hex: "#A4839F" },
+  { ch: "c", name: "Arcade dark purple", hex: "#5C406C" },
+  { ch: "d", name: "Arcade tan", hex: "#E5CDC4" },
+  { ch: "e", name: "Arcade brown", hex: "#91463D" },
+  { ch: "f", name: "Arcade black", hex: "#000000" },
 ]);
 
 const APP_ID = "ltbrt-peg-board";
@@ -276,8 +277,11 @@ function setCell(r, c, col) {
 
 function colorName(col) {
   if (!col) return "empty";
-  const p = PALETTE.find((p) => p.hex.toUpperCase() === col.toUpperCase());
-  return p ? p.name : col;
+  const key = col.toUpperCase();
+  const p = PALETTE.find((p) => p.hex === key);
+  if (p) return p.name;
+  const a = ARCADE_PALETTE.find((a) => a.hex === key);
+  return a ? a.name : col;
 }
 
 // ---------- Painting ----------
@@ -597,6 +601,15 @@ function cacheUI() {
     arcadeStatus: $("arcadeStatus"),
     arcadeCopy: $("arcadeCopy"),
     arcadeClose: $("arcadeClose"),
+    pasteBtn: $("pasteBtn"),
+    pasteMenuBtn: $("pasteMenuBtn"),
+    pasteDialog: $("pasteDialog"),
+    pasteForm: $("pasteForm"),
+    pasteText: $("pasteText"),
+    pasteConvert: $("pasteConvert"),
+    pasteInfo: $("pasteInfo"),
+    pasteClipboard: $("pasteClipboard"),
+    pasteCancel: $("pasteCancel"),
     toast: $("toast"),
     srLive: $("srLive"),
   };
@@ -642,6 +655,8 @@ function wireToolbar() {
   });
   ui.arcadeBtn.addEventListener("click", openArcadeDialog);
   ui.arcadeMenuBtn.addEventListener("click", openArcadeDialog);
+  ui.pasteBtn.addEventListener("click", openPasteDialog);
+  ui.pasteMenuBtn.addEventListener("click", openPasteDialog);
   ui.undoBtn.addEventListener("click", undo);
   ui.clearBtn.addEventListener("click", clearBoard);
   ui.saveBtn.addEventListener("click", openSaveDialog);
@@ -766,13 +781,45 @@ function wireDialogs() {
   ui.closeHelp.addEventListener("click", () => ui.helpDialog.close());
   ui.arcadeClose.addEventListener("click", () => ui.arcadeDialog.close());
   ui.arcadeCopy.addEventListener("click", copyArcadeText);
+  ui.pasteCancel.addEventListener("click", () => ui.pasteDialog.close());
+  ui.pasteText.addEventListener("input", updatePasteInfo);
+  ui.pasteConvert.addEventListener("change", updatePasteInfo);
+  ui.pasteClipboard.addEventListener("click", pasteFromClipboardButton);
+  ui.pasteForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    try {
+      const img = parseArcadeImage(ui.pasteText.value);
+      placeArcadeImage(img, ui.pasteConvert.checked);
+      ui.pasteDialog.close();
+    } catch (err) {
+      showPasteInfo(err.message, true);
+      ui.pasteText.focus();
+    }
+  });
+
+  // Ctrl/Cmd+V anywhere outside a text field or dialog pastes onto the board
+  document.addEventListener("paste", (e) => {
+    if (document.querySelector("dialog[open]")) return;
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "textarea" || tag === "select") return;
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const text = cd.getData("application/makecode-image") || cd.getData("text/plain");
+    if (!text || !text.trim()) return;
+    e.preventDefault();
+    try {
+      placeArcadeImage(parseArcadeImage(text), false);
+    } catch (err) {
+      toast(`Couldn't paste: ${err.message}`, true);
+    }
+  });
   ui.saveForm.addEventListener("submit", (e) => {
     e.preventDefault();
     saveDrawing(ui.fileName.value);
     ui.saveDialog.close();
   });
 
-  [ui.paletteDialog, ui.saveDialog, ui.helpDialog, ui.arcadeDialog].forEach((dlg) => {
+  [ui.paletteDialog, ui.saveDialog, ui.helpDialog, ui.arcadeDialog, ui.pasteDialog].forEach((dlg) => {
     // tap on the dimmed backdrop closes the dialog
     dlg.addEventListener("click", (e) => {
       // ignore the click that belongs to the tap which opened the dialog
@@ -948,6 +995,136 @@ async function copyArcadeText() {
   if (!ok) {
     ui.arcadeText.focus();
     ui.arcadeText.select();
+  }
+}
+
+// ---------- Paste from MakeCode Arcade ----------
+
+// Peg color for each Arcade color when "Change colors to the 16 peg colors"
+// is checked. Chosen so Copy → Paste gives back the same Arcade colors.
+const PEG_FOR_ARCADE = Object.freeze({
+  "1": "#FFFFFF", // white       → White
+  "2": "#FF0000", // red         → Red
+  "3": "#FF69B4", // pink        → Pink
+  "4": "#FF8C00", // orange      → Orange
+  "5": "#FFFF00", // yellow      → Yellow
+  "6": "#008080", // teal        → Teal
+  "7": "#00FF00", // green       → Lime
+  "8": "#0000FF", // blue        → Blue
+  "9": "#87CEEB", // light blue  → Sky Blue
+  "a": "#FF00FF", // purple      → Magenta
+  "b": "#808080", // mauve       → Gray
+  "c": "#800080", // dark purple → Purple
+  "d": "#C0C0C0", // tan         → Light Gray
+  "e": "#8B4513", // brown       → Brown
+});
+
+// Accepts img`...` text (with or without the img` wrapper), one row per line.
+// Pixels are ".", "0" (transparent) or 1-9 / a-f; spaces are ignored.
+function parseArcadeImage(text) {
+  let t = String(text || "").trim();
+  if (!t) throw new Error("there's no image text to paste.");
+  const m = t.match(/img\s*`([\s\S]*?)`/);
+  if (m) t = m[1];
+  else t = t.replace(/^`|`$/g, "");
+  const rows = t
+    .split(/\r?\n/)
+    .map((r) => r.replace(/\s+/g, ""))
+    .filter((r) => r.length);
+  if (!rows.length) throw new Error("the image is empty.");
+  const bad = rows.find((r) => !/^[.0-9a-f]+$/i.test(r));
+  if (bad) {
+    throw new Error("that isn't MakeCode image text (only . 0-9 a-f are allowed).");
+  }
+  const w = Math.max(...rows.map((r) => r.length));
+  const h = rows.length;
+  if (w > 32 || h > 32) {
+    throw new Error(`the image is ${w} × ${h}; the board holds up to 32 × 32.`);
+  }
+  return { w, h, rows: rows.map((r) => r.toLowerCase().padEnd(w, ".")) };
+}
+
+function arcadeCharToHex(ch, toPeg) {
+  if (ch === "." || ch === "0" || ch === "f") return null; // empty hole
+  if (toPeg) return PEG_FOR_ARCADE[ch] || null;
+  const a = ARCADE_PALETTE.find((a) => a.ch === ch);
+  return a ? a.hex : null;
+}
+
+// Replaces the board with the image, centered. Keeps the current grid size
+// if the image fits; otherwise switches to 32 × 32.
+function placeArcadeImage(img, toPeg) {
+  const needed = Math.max(img.w, img.h);
+  const n = needed <= gridSize ? gridSize : 32;
+  pushUndo();
+  gridSize = n;
+  cells = new Array(n * n).fill(null);
+  const ox = Math.floor((n - img.w) / 2);
+  const oy = Math.floor((n - img.h) / 2);
+  let pegs = 0;
+  img.rows.forEach((row, r) => {
+    [...row].forEach((ch, c) => {
+      const col = arcadeCharToHex(ch, toPeg);
+      if (col) {
+        cells[(oy + r) * n + (ox + c)] = col;
+        pegs++;
+      }
+    });
+  });
+  sel = { r: Math.min(sel.r, n - 1), c: Math.min(sel.c, n - 1) };
+  ui.gridSize.value = String(n);
+  computeLayout();
+  updateCanvasLabel();
+  redraw();
+  toast(`Pasted a ${img.w} × ${img.h} image (${pegs} pegs). Undo brings the old board back.`);
+}
+
+function showPasteInfo(msg, isError = false) {
+  ui.pasteInfo.textContent = msg;
+  ui.pasteInfo.classList.toggle("error", isError);
+}
+
+function updatePasteInfo() {
+  const text = ui.pasteText.value;
+  if (!text.trim()) {
+    showPasteInfo("");
+    return;
+  }
+  try {
+    const img = parseArcadeImage(text);
+    const colors = new Set(img.rows.join("").replace(/[.0f]/g, ""));
+    const n = Math.max(img.w, img.h) <= gridSize ? gridSize : 32;
+    showPasteInfo(
+      `Found a ${img.w} × ${img.h} image with ${colors.size} color${colors.size === 1 ? "" : "s"}. ` +
+        `It will go on a ${n} × ${n} board and replace the current drawing.`
+    );
+  } catch (err) {
+    showPasteInfo(`Can't use this yet: ${err.message}`, true);
+  }
+}
+
+function openPasteDialog() {
+  returnFocusTo = document.activeElement;
+  ui.pasteText.value = "";
+  showPasteInfo("");
+  ui.pasteClipboard.hidden = !(navigator.clipboard && navigator.clipboard.readText);
+  ui.pasteDialog.showModal();
+  lastDialogOpen = performance.now();
+  ui.pasteText.focus();
+}
+
+async function pasteFromClipboardButton() {
+  try {
+    const text = await navigator.clipboard.readText();
+    ui.pasteText.value = text;
+    updatePasteInfo();
+    ui.pasteText.focus();
+  } catch (_) {
+    showPasteInfo(
+      "The browser didn't allow reading the clipboard. Paste into the box instead (Ctrl+V, ⌘+V, or long-press → Paste).",
+      true
+    );
+    ui.pasteText.focus();
   }
 }
 

@@ -35,6 +35,7 @@
 
       <button type="button" id="undoBtn" disabled>Undo</button>
       <button type="button" id="arcadeBtn" class="wide-only">Copy</button>
+      <button type="button" id="pasteBtn" class="wider-only">Paste</button>
 
       <div class="menu-wrap">
         <button type="button" id="menuBtn" aria-expanded="false" aria-controls="moreMenu">
@@ -42,6 +43,7 @@
         </button>
         <div id="moreMenu" class="menu" hidden>
           <button type="button" id="arcadeMenuBtn">Copy for MakeCode Arcade…</button>
+          <button type="button" id="pasteMenuBtn">Paste from MakeCode Arcade…</button>
           <button type="button" id="clearBtn">Clear board</button>
           <button type="button" id="saveBtn">Save…</button>
           <button type="button" id="openBtn">Open…</button>
@@ -119,6 +121,32 @@
     </div>
   </dialog>
 
+  <!-- Paste from MakeCode Arcade -->
+  <dialog id="pasteDialog" aria-labelledby="pasteTitle" aria-describedby="pasteHow">
+    <form id="pasteForm" class="dialog-body">
+      <h2 id="pasteTitle">Paste from MakeCode Arcade</h2>
+      <p id="pasteHow" class="dialog-sub">
+        In MakeCode Arcade, copy an image from the image editor (Ctrl+C or ⌘+C), or copy an
+        <code>img`…`</code> image from the JavaScript view. Then paste it in the box below
+        (Ctrl+V, ⌘+V, or long-press → Paste on iPad). Images up to 32 × 32 fit. Black
+        (<code>f</code>) and transparent pixels become empty holes.
+      </p>
+      <label for="pasteText">Image text</label>
+      <textarea id="pasteText" rows="8" spellcheck="false" wrap="off" autocomplete="off"
+                placeholder="img`&#10;. . 2 2 . .&#10;. 2 5 5 2 .&#10;`"></textarea>
+      <label class="check" for="pasteConvert">
+        <input type="checkbox" id="pasteConvert">
+        Change colors to the 16 peg colors (otherwise keep exact Arcade colors)
+      </label>
+      <p id="pasteInfo" class="copy-status" role="status" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="button" id="pasteClipboard">Paste from clipboard</button>
+        <button type="submit" class="primary" id="pastePlace">Place on board</button>
+        <button type="button" id="pasteCancel">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Help -->
   <dialog id="helpDialog" aria-labelledby="helpTitle">
     <div class="dialog-body">
@@ -131,7 +159,8 @@
         <li><strong>Grid</strong> switches between 16 × 16 and 32 × 32. This starts a new board;
           Undo brings the old one back.</li>
         <li><strong>Copy</strong> (in the toolbar on wider screens, and in the Menu) copies the board as an image you can paste into the MakeCode Arcade image editor.</li>
-        <li><strong>Menu</strong> has Copy for MakeCode Arcade, Clear board, Save, Open, Ask color each tap (choose a color
+        <li><strong>Paste</strong> (toolbar on wider screens, the Menu, or Ctrl/⌘+V on the board) brings in a copied MakeCode Arcade image. It replaces the board; Undo brings the old one back.</li>
+        <li><strong>Menu</strong> has Copy for MakeCode Arcade, Paste from MakeCode Arcade, Clear board, Save, Open, Ask color each tap (choose a color
           for every hole you tap), Hole outlines, Full screen, and Help.</li>
       </ul>
       <h3>Keyboard</h3>
@@ -139,6 +168,7 @@
         <li>Tab to the board, then use the <kbd>Arrow</kbd> keys to move.</li>
         <li><kbd>Enter</kbd> or <kbd>Space</kbd>: place or remove a peg (or choose a color, if Ask color each tap is on).</li>
         <li><kbd>Delete</kbd>: remove the peg.</li>
+        <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>V</kbd>: paste a copied MakeCode Arcade image onto the board.</li>
         <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd>: undo.</li>
         <li>In the palette and the Menu, the arrow keys move between choices and <kbd>Esc</kbd> closes them.</li>
       </ul>

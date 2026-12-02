@@ -20,6 +20,7 @@ The app runs in the browser and needs no install. It fills the whole screen on i
 - **Ask color each tap** (in the Menu) opens the 16-color palette for every hole you tap instead
 - **Menu → Save** downloads the drawing as JSON; **Menu → Open** loads it back
 - **Copy for MakeCode Arcade** (toolbar Copy on wider screens, and in the Menu) copies the board as MakeCode Arcade image text you can paste into the Arcade image editor. Each peg color uses the nearest Arcade palette color, and empty holes are transparent.
+- **Paste from MakeCode Arcade** (toolbar Paste on wider screens, the Menu, or Ctrl/⌘+V on the board) brings in a copied MakeCode Arcade image up to 32 × 32. The image is centered and replaces the board, and Undo brings the old board back. Colors stay exact Arcade colors unless you choose to change them to the 16 peg colors. Black (`f`) and transparent pixels become empty holes.
 
 ## Accessibility (WCAG 2.2 AA / Section 508)
 - All controls are real HTML buttons with visible text labels and 44 × 44 px touch targets
@@ -56,6 +57,9 @@ Each character is one hole: `.` is empty (transparent), and `1`–`9` and `a`–
 | Pink | `3` #FF93C4 | Magenta | `a` #8E2EC4 |
 
 Colors from a loaded file that aren't in the peg palette use the nearest Arcade color in OKLab color space.
+
+### Pasting from MakeCode Arcade
+Paste accepts the same `` img`…` `` text, with or without the `` img` `` wrapper. Each Arcade color keeps its exact color, so copying a pasted image back out gives the same Arcade image. If you choose **Change colors to the 16 peg colors**, each Arcade color becomes the peg color it was copied from: Arcade green becomes Lime, purple becomes Magenta, dark purple becomes Purple, light blue becomes Sky Blue, mauve becomes Gray, and tan becomes Light Gray. The board has no black pegs, so black (`f`) becomes an empty hole.
 
 ## File format
 ```json

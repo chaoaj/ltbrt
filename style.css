@@ -401,8 +401,36 @@ kbd {
 }
 .copy-status { min-height: 1.4em; margin: 10px 0 0; font-weight: 600; }
 
-/* toolbar Copy shows on wider screens; it is always in the Menu */
+/* toolbar Copy/Paste show on wider screens; both are always in the Menu */
 @media (max-width: 440px) { .wide-only { display: none; } }
+@media (max-width: 540px) { .wider-only { display: none; } }
+
+#pasteDialog { width: min(94vw, 620px); }
+#pasteDialog > form > label:not(.check) { display: block; font-weight: 600; margin: 4px 0; }
+#pasteText {
+  display: block;
+  width: 100%;
+  font: 0.8rem/1.25 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: #000;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  white-space: pre;
+  overflow: auto;
+  resize: vertical;
+}
+#pasteText::placeholder { color: #a8a8a8; }
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.check input { width: 24px; height: 24px; flex: 0 0 auto; accent-color: var(--accent); }
+.copy-status.error { color: #ffb3b3; }
 
 /* Windows High Contrast / forced colors: keep the real peg colors visible */
 @media (forced-colors: active) {
