@@ -1,18 +1,120 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-    <script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/p5.sound@0.4.2/dist/p5.sound.min.js"></script>
-    
-    
-    
-    <link rel="stylesheet" type="text/css" href="style.css">
-    <meta charset="utf-8">
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Peg Board">
+  <title>Peg Light Board</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" type="text/css" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#stage" id="skipLink">Skip to board</a>
 
-  </head>
-  <body>
-    <main>
+  <div id="app">
+    <header class="toolbar">
+      <h1 class="title">Peg Light Board</h1>
+
+      <div class="field">
+        <label for="gridSize">Grid</label>
+        <select id="gridSize">
+          <option value="16">16 × 16</option>
+          <option value="32">32 × 32</option>
+        </select>
+      </div>
+
+      <button type="button" id="paintToggle" aria-pressed="false">Paint mode</button>
+
+      <button type="button" id="brushBtn">
+        <span class="brush-swatch" id="brushSwatch" aria-hidden="true"></span>
+        <span class="sr-only">Brush color: </span><span id="brushName">Red</span>
+      </button>
+
+      <button type="button" id="undoBtn" disabled>Undo</button>
+      <button type="button" id="clearBtn">Clear</button>
+      <button type="button" id="saveBtn">Save</button>
+      <button type="button" id="openBtn">Open</button>
+      <button type="button" id="fullBtn" aria-pressed="false">Full screen</button>
+      <button type="button" id="helpBtn">Help</button>
+    </header>
+
+    <main id="stage" tabindex="-1">
+      <p id="boardHelp" class="sr-only">
+        Use arrow keys to move between holes. Press Enter or Space to choose a color
+        for the selected hole, or to paint with the brush color when Paint mode is on.
+        Press Delete to remove a peg. Press Control or Command plus Z to undo.
+      </p>
     </main>
-    <script src="sketch-dev.js"></script>
-  
+  </div>
 
-</body></html>
+  <input type="file" id="fileInput" accept=".json,application/json" hidden>
+
+  <!-- 16-color palette -->
+  <dialog id="paletteDialog" aria-labelledby="paletteTitle" aria-describedby="paletteSub">
+    <div class="dialog-body">
+      <h2 id="paletteTitle">Choose a peg color</h2>
+      <p id="paletteSub" class="dialog-sub"></p>
+      <div id="swatches" class="swatches" role="group" aria-label="16 colors"></div>
+      <div class="dialog-actions">
+        <button type="button" id="erasePeg" aria-pressed="false">Remove peg</button>
+        <button type="button" id="cancelPalette">Cancel</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Save -->
+  <dialog id="saveDialog" aria-labelledby="saveTitle">
+    <form id="saveForm" class="dialog-body">
+      <h2 id="saveTitle">Save drawing</h2>
+      <label for="fileName">File name</label>
+      <div class="name-row">
+        <input id="fileName" type="text" autocomplete="off" spellcheck="false"
+               aria-describedby="fileExt">
+        <span id="fileExt">.json</span>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" class="primary">Save</button>
+        <button type="button" id="cancelSave">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Help -->
+  <dialog id="helpDialog" aria-labelledby="helpTitle">
+    <div class="dialog-body">
+      <h2 id="helpTitle">How to use</h2>
+      <ul class="help-list">
+        <li><strong>Tap a hole</strong> to choose its color from the 16-color palette.</li>
+        <li><strong>Paint mode</strong>: tap or drag across holes to paint with the brush color.
+          Tap the brush button to change the color or pick the eraser.</li>
+        <li><strong>Grid</strong> switches between 16 × 16 and 32 × 32. This starts a new board;
+          Undo brings the old one back.</li>
+        <li><strong>Save</strong> downloads your drawing as a JSON file. <strong>Open</strong>
+          loads one back in.</li>
+      </ul>
+      <h3>Keyboard</h3>
+      <ul class="help-list">
+        <li>Tab to the board, then use the <kbd>Arrow</kbd> keys to move.</li>
+        <li><kbd>Enter</kbd> or <kbd>Space</kbd>: choose a color (or paint in Paint mode).</li>
+        <li><kbd>Delete</kbd>: remove the peg.</li>
+        <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd>: undo.</li>
+        <li>In the palette, the arrow keys move between colors and <kbd>Esc</kbd> closes it.</li>
+      </ul>
+      <p class="dialog-sub">On iPhone, use Share → Add to Home Screen for full screen.</p>
+      <div class="dialog-actions">
+        <button type="button" id="closeHelp" class="primary">Close</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="srLive" class="sr-only" aria-live="polite"></div>
+
+  <script src="sketch-dev.js"></script>
+</body>
+</html>
